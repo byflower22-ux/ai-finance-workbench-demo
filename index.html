@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AIMind · 首页</title>
+  <style>
+    :root{--red:#bf1830;--ink:#24242e;--muted:#7d7e89;--border:#e7e6eb}
+    *{box-sizing:border-box}body{margin:0;color:var(--ink);font-family:Arial,"Microsoft YaHei",sans-serif;background:#fff;min-height:100vh}button,a,textarea{font:inherit}button,a{-webkit-tap-highlight-color:transparent}button{cursor:pointer}a{color:inherit;text-decoration:none}button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid #e7a5af;outline-offset:5px}
+    .topbar{height:65px;border-bottom:1px solid #f1f0f3;display:flex;align-items:center;justify-content:space-between;padding:0 40px;background:#fff;position:relative;z-index:2}.logo{color:var(--red);font-weight:700;letter-spacing:.5px;font-size:22px}.nav{display:flex;gap:8px;align-items:center;position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}.nav button{background:none;border:0;color:#595963;font-size:14px;font-weight:600;height:34px;padding:0 20px;border-radius:9px}.nav button.active{background:var(--red);color:white}.account{display:flex;align-items:center;gap:12px;font-size:13px;color:#17171c}.avatar{background:#151518;color:#fff;border-radius:50%;height:28px;width:28px;display:grid;place-items:center;font-size:12px;font-weight:600}.settings{background:#fff;border:1px solid #efedf1;border-radius:8px;display:grid;place-items:center;height:32px;width:32px}.settings svg{width:18px;height:18px}
+    .ambient{position:fixed;inset:65px 0 0;pointer-events:none;z-index:-1;background:radial-gradient(ellipse at 99% 3%,#f9f7fe 0,transparent 23%),radial-gradient(ellipse at 68% 95%,#f3fbfe 0,transparent 20%),radial-gradient(ellipse at 0 76%,#fffcf5 0,transparent 20%)}
+    main{max-width:1084px;margin:auto;padding:43px 0 48px}.hero{text-align:center}h1{font-size:34px;line-height:1.5;margin:0;font-weight:700;letter-spacing:-.7px}.composer{width:764px;max-width:100%;height:124px;margin:32px auto 0;border:1px solid #e1e0e5;border-radius:13px;background:#fff;box-shadow:0 2px 3px #19131e0a;padding:14px 12px 12px;display:flex;flex-direction:column;text-align:left}.composer textarea{resize:none;width:100%;flex:1;border:0;outline:none;color:#565661;font-size:14px;background:transparent;line-height:23px}.composer textarea::placeholder{color:#c0bfc5}.composer-tools{display:flex;align-items:center;gap:12px;color:#90909b;font-size:12px}.attach{border:1px solid #e8e7ee;border-radius:50%;width:36px;height:36px;color:#6d6d79;background:#fbfafd;font-size:25px;font-weight:300;box-shadow:0 1px 3px #00000008}.spacer{flex:1}.model{color:#565661}.bolt{display:inline-grid;place-items:center;border-radius:5px;background:#f6e5e8;width:23px;height:23px;color:var(--red);margin-right:6px}.divider{height:18px;width:1px;background:#e9e8ed}.send{background:#e7e6ea;border:0;color:#fff;width:33px;height:33px;border-radius:50%;font-size:23px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:48px}.card{height:224px;border:1px solid var(--border);border-radius:15px;padding:20px;position:relative;background:#ffffffb3;box-shadow:0 1px 2px #29263808;overflow:hidden;text-align:left;display:block;width:100%;transition:box-shadow .18s,border-color .18s,transform .18s}.card::before{content:"";position:absolute;left:7px;top:0;width:49px;height:3px;background:#ca1d37}.card::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 100% 0,var(--wash,#f6fafa),transparent 58%);z-index:0}.card>*{position:relative;z-index:1}.icon{height:40px;width:40px;border:1px solid var(--iconborder,#dfe6ef);border-radius:13px;display:grid;place-items:center;background:var(--iconbg,#f0f4f9);color:var(--icon,#5075a4);box-shadow:inset 0 0 0 1px #00000003}.icon svg{height:23px;width:23px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}.arrow{position:absolute;right:21px;top:31px;color:#d3d3d9;font-size:23px;font-weight:300;transition:color .18s,transform .18s}.card h2{font-size:20px;line-height:29px;margin:17px 0 0;font-weight:600;color:#202024}.subtitle{font-size:12px;line-height:20px;color:#9a9ba7;font-weight:600;margin:0}.description{font-size:14px;line-height:25px;color:#787986;margin:9px 0 0}.finance{--wash:#fff4f5;--iconbg:#fceff1;--icon:#be1932;--iconborder:#f1dce1;cursor:pointer}.finance:hover{border-color:#d9a3ad;box-shadow:0 7px 24px #a32c4310;transform:translateY(-2px)}.finance:hover .arrow{color:var(--red);transform:translateX(3px)}
+    [hidden]{display:none!important}.workbench{padding-top:35px}.back{border:0;background:transparent;color:#7d7e88;padding:0;font-size:14px;display:inline-flex;align-items:center;gap:7px}.workbench-heading{display:flex;align-items:center;gap:17px;margin:35px 0 12px}.workbench-heading .icon{height:48px;width:48px}.workbench h1{font-size:30px}.intro{color:#868590;font-size:14px;margin:0 0 32px}.workbench .grid{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0}.workbench .card{height:224px}.preview-note{font-size:13px;color:#94939e;line-height:1.8;margin-top:25px}.notice{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);padding:12px 20px;border-radius:10px;background:#29252e;color:white;font-size:14px;z-index:5;max-width:calc(100% - 32px)}
+    @media(max-width:1150px){main{margin:0 32px}.topbar{padding:0 28px}.nav button{padding:0 12px}.card{height:224px}}
+    @media(max-width:800px){.topbar{padding:0 20px;height:auto;min-height:65px;flex-wrap:wrap;gap:14px}.nav{position:static;order:3;transform:none;width:100%;overflow:auto;padding-bottom:10px}.nav button{padding:0 14px}.account{margin-left:auto}main{margin:0 22px;padding-top:34px}h1{font-size:27px}.composer{margin-top:25px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:32px}.card h2{font-size:19px}.model{font-size:11px}.enter{display:none}}
+    @media(max-width:520px){.grid,.workbench .grid{grid-template-columns:1fr}.card{height:213px}.topbar{padding:0 16px}.account-name{display:none}main{margin:0 18px}h1{font-size:24px}.composer-tools{gap:8px}.composer{height:130px}.nav{gap:2px}.nav button{font-size:13px;padding:0 11px}}
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <symbol id="rocket" viewBox="0 0 24 24"><path d="M9 15 5 19l1-5-2-2 5-2c2-5 5-7 11-7 0 6-2 9-7 11l-2 5-2-2Z"/><circle cx="15" cy="8" r="2"/><path d="m6 18-2 3 4-1"/></symbol>
+    <symbol id="chat" viewBox="0 0 24 24"><path d="M20 11.5a8.5 8.5 0 0 1-12.7 7.4L3 20l1.1-4.3A8.5 8.5 0 1 1 20 11.5Z"/></symbol>
+    <symbol id="cap" viewBox="0 0 24 24"><path d="m2 9 10-4 10 4-10 4Z"/><path d="M6 11v6c4 2 8 2 12 0v-6M22 9v7"/></symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="7" rx="1"/><rect x="14" y="4" width="6" height="4" rx="1"/><rect x="4" y="15" width="6" height="5" rx="1"/><rect x="14" y="12" width="6" height="8" rx="1"/></symbol>
+    <symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="finance-icon" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 7h8m-8 4h8m-8 4h3m-3 3h3m4-3 2 2 3-4"/></symbol>
+    <symbol id="document" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M14 3v6h6M8 13h8m-8 4h5"/></symbol>
+    <symbol id="settings" viewBox="0 0 24 24"><path d="m10 3-.5 2-2 .9-2-.6L3.8 8l1.5 1.6-.2 2.3L3.5 13l1.2 3 2.1-.1 1.7 1.5.4 2.1h3.2l.8-2 2-.9 2 .6 1.7-2.7-1.5-1.6.2-2.3 1.6-1.1-1.2-3-2.1.1-1.7-1.5-.4-2.1Z"/><circle cx="11.5" cy="11.5" r="3"/></symbol>
+  </defs></svg>
+  <header class="topbar">
+    <a href="#" class="logo" aria-label="AIMind 首页">AIMind</a>
+    <nav class="nav" aria-label="平台导航"><button class="active" data-home>首页</button><button data-demo>AI对话</button><button data-demo>我的Agent</button><button data-demo>技能广场</button><button data-demo>企业知识库⌄</button></nav>
+    <div class="account"><span class="avatar">W</span><strong class="account-name">演示用户</strong><button class="settings" aria-label="设置" data-demo><svg><use href="#settings"/></svg></button></div>
+  </header>
+  <div class="ambient"></div>
+  <main id="home">
+    <section class="hero" aria-label="AI对话">
+      <h1>今天想解决什么企业问题?</h1>
+      <div class="composer"><textarea aria-label="输入企业问题" placeholder="说说企业当前最想解决的问题，输入 / 调用技能"></textarea><div class="composer-tools"><button class="attach" aria-label="添加附件" data-demo>＋</button><span class="spacer"></span><span class="model"><span class="bolt">ϟ</span>Qwen4 Max · 标准⌄</span><span class="divider"></span><span class="enter">Enter 发送</span><button class="send" aria-label="发送问题" data-demo>↑</button></div></div>
+    </section>
+    <section class="grid" aria-label="应用工作台">
+      <article class="card"><div class="icon"><svg><use href="#rocket"/></svg></div><span class="arrow" aria-hidden="true">→</span><h2>战略管理</h2><p class="subtitle">OGSM · 目标 · 复盘</p><p class="description">制定与对齐业务目标，分解可执行行动，按周期完成战略复盘。</p></article>
+      <article class="card" style="--wash:#fdfaf7;--iconbg:#fffae9;--icon:#e78800;--iconborder:#f1e9d4"><div class="icon"><svg><use href="#chat"/></svg></div><span class="arrow" aria-hidden="true">→</span><h2>营销文案</h2><p class="subtitle">生成 · 改写 · 合规</p><p class="description">基于品牌语调生成与改写营销内容，并完成合规性检查。</p></article>
+      <article class="card" style="--wash:#faf6fe;--iconbg:#f5f1ff;--icon:#8648ff;--iconborder:#e8e3f3"><div class="icon"><svg><use href="#cap"/></svg></div><span class="arrow" aria-hidden="true">→</span><h2>AI总裁班</h2><p class="subtitle">AI赋能 · 组织提效 · 实战落地</p><p class="description">AI智慧团，随调随用支持决策。</p></article>
+      <article class="card" style="--wash:#fcf6fa;--iconbg:#edffff;--icon:#00b8c3;--iconborder:#dceff0"><div class="icon"><svg><use href="#grid"/></svg></div><span class="arrow" aria-hidden="true">→</span><h2>销售 AI 工作台</h2><p class="subtitle">识别机会 · 推荐动作 · 驱动执行</p><p class="description">前台帮销售成单，后台帮组织沉淀打法</p></article>
+      <article class="card" style="--wash:#fff8f8;--iconbg:#fcf4eb;--icon:#c56126;--iconborder:#f1e0d0"><div class="icon"><svg><use href="#target"/></svg></div><span class="arrow" aria-hidden="true">→</span><h2>教练工作台</h2><p class="subtitle">排班 · 会员 · 入企服务</p><p class="description">教练服务全流程管理，ERP同步排班，智能工作助理</p></article>
+      <article class="card" style="--wash:#fcf7fb"><div class="icon"><svg><use href="#grid"/></svg></div><span class="arrow" aria-hidden="true">→</span><h2>AI教务工作台</h2><p class="subtitle">课程 · 学员 · AI批改</p><p class="description">智能教务管理平台，AI作业批改、学情分析、推荐触达一体化</p></article>
+      <a href="finance.html" class="card finance" id="finance-entry"><div class="icon"><svg><use href="#finance-icon"/></svg></div><span class="arrow" aria-hidden="true">→</span><h2>AI财务工作台</h2><p class="subtitle">智能协助 · 流程提效</p><p class="description">用 AI 协助处理日常财务事务，减少重复操作，让财务流程更高效。</p></a>
+    </section>
+  </main>
+  <div id="notice" class="notice" role="status" hidden></div>
+  <script>
+    if(location.hash==='#finance') location.replace('finance.html');
+    document.querySelectorAll('[data-home]').forEach(el=>el.addEventListener('click',()=>window.scrollTo(0,0)));
+    let noticeTimer;function notify(message){const el=document.getElementById('notice');el.textContent=message;el.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>el.hidden=true,3500)}
+    document.querySelectorAll('[data-demo]').forEach(el=>el.addEventListener('click',()=>notify('当前为首页入口原型，此处保留平台原有功能。')));
+  </script>
+</body>
+</html>
+

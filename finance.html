@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AIMind · AI财务工作台</title>
+  <link rel="stylesheet" href="finance.css">
+  <script src="finance-lookups.js" defer></script>
+  <script src="finance-invoices.js" defer></script>
+  <script src="finance-expenses.js" defer></script>
+  <script src="finance-details.js" defer></script>
+  <script src="finance.js" defer></script>
+</head>
+<body>
+  <main class="shell" id="shell">
+    <aside class="sidebar" id="sidebar" aria-label="工作台导航">
+      <header class="workspace-head">
+        <a class="workspace-mark" href="index.html" aria-label="返回工作台首页">¥</a>
+        <div><h1>AI财务工作台</h1><a class="home-link" href="index.html">返回工作台</a></div>
+        <button class="icon-button sidebar-toggle" id="collapse-sidebar" type="button" aria-label="收起侧栏" aria-expanded="true" aria-controls="sidebar">‹</button>
+      </header>
+      <nav aria-label="财务工作台菜单">
+        <details class="nav-group" open>
+          <summary><span class="nav-group-icon" aria-hidden="true">▤</span>报销付款</summary>
+          <div class="nav-children">
+            <button class="nav-btn active" id="chat-nav" type="button" aria-current="page"><span class="nav-icon" aria-hidden="true">◎</span> AI提单</button>
+            <button class="nav-btn" id="list-nav" type="button"><span class="nav-icon" aria-hidden="true">▤</span> 我的申请 <span id="draft-count" class="count">0</span></button>
+          </div>
+        </details>
+      </nav>
+      <section class="history" aria-label="工作台会话">
+        <div class="history-head"><h2>会话</h2><button class="icon-button" id="new-conversation" type="button" aria-label="新建会话" title="新建会话">＋</button></div>
+        <p class="history-caption" id="history-caption"></p>
+        <div id="conversation-list" class="conversation-list"></div>
+      </section>
+      <div class="sidebar-foot"><span class="profile-avatar" aria-hidden="true">W</span><div><strong>演示用户</strong><small>工作台演示</small></div><button id="reset" type="button" class="plain">重置</button></div>
+    </aside>
+    <button class="icon-button expand-sidebar" id="expand-sidebar" type="button" aria-label="展开侧栏" aria-expanded="false" aria-controls="sidebar" hidden>›</button>
+    <section class="chat" id="chat-view" aria-label="工作台对话">
+      <header class="chat-heading" id="chat-heading" hidden>
+        <div class="chat-heading-inner">
+          <span class="chat-heading-mark" aria-hidden="true">✦</span>
+          <div><h2 id="chat-title"></h2><p id="chat-subtitle"></p></div>
+        </div>
+      </header>
+      <div class="timeline" id="timeline" tabindex="0" aria-label="对话记录">
+        <div id="welcome" class="welcome">
+          <div class="welcome-heading">
+            <span class="welcome-mark" aria-hidden="true">✦</span>
+            <h2 id="welcome-title"></h2>
+            <p id="welcome-description"></p>
+          </div>
+          <div id="preparation-slot"></div>
+          <section class="welcome-examples" id="welcome-examples" aria-labelledby="welcome-examples-title">
+            <h3 id="welcome-examples-title">试用示例</h3>
+            <div class="shortcuts" id="conversation-shortcuts"></div>
+          </section>
+        </div>
+        <div class="messages" id="messages" role="log" aria-live="polite"></div>
+      </div>
+      <div id="chat-composer-slot"><div class="composer-wrap" id="composer-wrap">
+        <form id="chat-form" class="composer">
+          <div class="composer-content">
+            <div class="preparation-materials" id="preparation-materials" hidden>
+              <h3>申请材料 <span class="required-mark">必填</span></h3>
+              <button class="material-drop" id="prepare-attach" type="button">
+                <span class="material-add-mark" aria-hidden="true">＋</span>
+                <strong>添加或拖入材料</strong>
+                <small>图片、PDF 或 Excel，可添加多份</small>
+              </button>
+              <div id="preparation-attachments-slot"></div>
+              <p class="material-feedback" id="material-feedback" role="status" hidden></p>
+            </div>
+            <div class="composer-message">
+              <div id="message-attachments-slot"><div id="attachments" class="attachments" hidden></div></div>
+              <label class="preparation-label" id="preparation-label" for="input" hidden>业务说明 <span class="required-mark" aria-hidden="true">必填</span></label>
+              <textarea id="input" rows="2" aria-label="对话消息"></textarea>
+            </div>
+          </div>
+          <div class="composer-bar"><button class="icon-button attach" id="attach" type="button" aria-label="添加材料" title="添加材料">＋</button><input id="files" type="file" accept="image/*,.pdf,.xlsx,.xls" multiple hidden><p class="composer-note" id="composer-note"></p><button class="primary send" id="send" type="submit" aria-label="发送消息" disabled>↑</button></div>
+        </form>
+      </div></div>
+    </section>
+    <section class="application-view" id="application-view" hidden></section>
+  </main>
+  <dialog id="conversation-modal" aria-labelledby="conversation-modal-title">
+    <h2 id="conversation-modal-title">选择会话用途</h2>
+    <div id="conversation-options" class="conversation-options"></div>
+    <form method="dialog" class="confirm-actions"><button class="secondary" value="cancel">取消</button></form>
+  </dialog>
+  <dialog id="confirm-modal"><form method="dialog"><h2>确认提交申请</h2><div id="confirm-details"></div><div class="confirm-actions"><button class="secondary" value="cancel">返回核对</button><button class="primary" value="submit">模拟提交 ERP</button></div></form></dialog>
+</body>
+</html>
