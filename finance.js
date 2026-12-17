@@ -2,9 +2,19 @@ const $ = (id) => document.getElementById(id);
 const rentFile = '12月物业账单（示例）.pdf';
 const taxiFile = '打车电子发票（示例）.pdf';
 const contractFile = '办公室租赁合同（示例）.pdf';
+const batchFile = '12月费用汇总（示例）.xlsx';
+const batchSheet = '付款明细';
+const batchRows = [
+  {row:2, location:'上海', amount:8100, companyIndex:0},
+  {row:3, location:'杭州', amount:6250, companyIndex:1, missingAccount:true},
+  {row:4, location:'深圳', amount:7400, companyIndex:0},
+  {row:5, location:'广州', amount:5900, companyIndex:1},
+  {row:6, location:'成都', amount:4750},
+];
 const examples = [
   ['付', '办理房租付款', '请付12月办公室租金和物业费，走行政部费用。', [rentFile, contractFile]],
   ['票', '再办一笔打车报销', '这张打车票也帮我报销一下', [taxiFile]],
+  ['表', '一份材料生成多张单据', '请根据汇总表按付款公司和收款单位分别生成 12 月办公室租金付款申请。', [batchFile]],
 ];
 const defaultFeature = 'finance-intake';
 const conversationFeatures = {
@@ -18,6 +28,7 @@ const conversationFeatures = {
       '• 去广州出差的往返交通费，请按附件报销。',
       '• 请付 12 月办公室租金，分摊到行政部。',
       '• 请按账单支付本月物业费，费用由行政部承担。',
+      '• 请按汇总表里的付款公司和收款单位，分别生成付款申请。',
     ].join('\n'),
     purpose: '报销付款 AI提单',
     title: 'AI提单助手',
@@ -27,10 +38,11 @@ const conversationFeatures = {
     shortcuts: [
       {label:'房租付款', detail:'物业账单和租赁合同', example:examples[0]},
       {label:'打车报销', detail:'电子发票和出行事由', example:examples[1]},
+      {label:'一份材料生成多张单据', detail:'试用费用汇总表拆单', example:examples[2]},
     ],
     handleMessage: interpret,
     renderResult: renderIntakeResult,
-    latestReplyAction: () => button('查看我的申请', 'secondary message-list-action', () => showPage('list')),
+    composerAction: () => button('查看我的申请', 'secondary', () => showPage('list')),
     summarize: summarizeIntakeConversation,
   },
 };
@@ -54,6 +66,7 @@ let currentPage = 'chat';
 let openDraftId = null;
 let pendingConfirmation = null;
 let draftReturnPage = 'chat';
+let draftReturnScroll = 0;
 const applicationFilters = {query:'', kind:'', status:'', page:1, size:10, sort:'descending'};
 
 function element(tag, className = '', text = '') {
@@ -261,6 +274,14 @@ function tag(draft) {
 }
 
 function draftResultItems(draft) {
+  if (draft.sourceMaterial) {
+    const errors = applicationErrors(draft);
+    const invalidFields = new Set(errors.map(({name}) => name));
+    return {
+      filled:Object.entries(requiredApplicationFields(draft)).filter(([name]) => !invalidFields.has(name)).map(([, label]) => label),
+      missing:[...new Set(errors.map(({label}) => label))],
+    };
+  }
   return {
     filled:[draft.company, draft.payee, draft.team, draft.note].filter(Boolean),
     missing:missingFields(draft),
@@ -276,29 +297,69 @@ function appendDraftResultCounts(card, {filled, missing}) {
   );
 }
 
-function createResult(draft, documentNo = draft.erpNo || draft.id) {
-  const result = element('article', `result${draft.kind === 'taxi' ? ' reimburse' : ''}`);
+function createResult(draft, documentNo = draft.erpNo || draft.id, grouped = false) {
+  const result = element('article', `result${draft.kind === 'taxi' ? ' reimburse' : ''}${grouped ? ' batch-document' : ''}`);
   const top = element('div', 'result-top', draft.kind === 'rent' ? '付款申请' : '报销申请');
-  top.append(element('span', 'result-document-no', '单据编号 ' + documentNo), tag(draft));
-  result.append(top, element('h3', '', title(draft)));
-  result.append(element('p', '', Number.isFinite(draft.amount) ? `¥${money(draft.amount)} · ${draft.files.length}份材料` : `金额待填写 · ${draft.files.length}份材料`));
-  if (!isSubmitted(draft)) appendDraftResultCounts(result, draftResultItems(draft));
-  result.append(button(isSubmitted(draft) ? '查看详情 ↗' : '核对申请 ↗', 'card-link', () => showPage('draft', draft.id)));
+  top.append(element('span', 'result-document-no', '单据编号 ' + (draft.erpNo || documentNo)));
+  const amount = Number.isFinite(draft.amount) ? `¥${money(draft.amount)}` : '金额待填写';
+  const open = button(isSubmitted(draft) ? '查看详情' : '去申请', grouped ? 'secondary batch-open' : 'card-link', () => showPage('draft', draft.id));
+  open.setAttribute('aria-label', `${open.textContent}：${title(draft)} ${draft.erpNo || documentNo}`);
+  result.append(top);
+  if (grouped) {
+    const heading = element('div', 'batch-document-heading');
+    heading.append(element('h3', '', title(draft)), element('strong', '', amount));
+    const meta = element('div', 'batch-document-meta');
+    const material = draft.sourceMaterial;
+    if (material) meta.append(element('span', '', `${material.sheet} · 第 ${material.row} 行`));
+    if (!isSubmitted(draft)) {
+      const {filled, missing} = draftResultItems(draft);
+      meta.append(element('span', '', `已填写 ${filled.length} 项`), element('span', missing.length ? 'batch-missing' : '',
+        `还需补充 ${missing.length} 项${missing.length ? ` · ${missing.join('、')}` : ''}`));
+    }
+    const footer = element('div', 'batch-document-footer');
+    footer.append(meta, open);
+    result.append(heading, footer);
+  } else {
+    result.append(element('h3', '', title(draft)), element('p', '', `${amount} · ${draft.files.length}份材料`));
+    if (!isSubmitted(draft)) appendDraftResultCounts(result, draftResultItems(draft));
+    result.append(open);
+  }
   return result;
 }
 
+function renderBatchResult(batch) {
+  const drafts = [...new Set(batch.draftIds)].map(findDraft).filter(Boolean);
+  const group = element('section', 'batch-result');
+  const heading = element('header', 'batch-result-heading');
+  const needsInput = drafts.filter((draft) => !isSubmitted(draft) && missingFields(draft).length).length;
+  heading.append(element('h3', '', batch.fileName), element('p', '',
+    `已生成 ${drafts.length} 张单据${needsInput ? ` · ${needsInput} 张需补充` : ''}`));
+  group.setAttribute('aria-label', `${batch.fileName}的提单结果`);
+  group.append(heading, ...drafts.map((draft) => createResult(draft, draft.id, true)));
+  if (batch.issue) {
+    const {row, location, draftId} = batch.issue;
+    const issue = element('div', `batch-issue${draftId ? ' resolved' : ''}`);
+    issue.append(element('strong', '', `第 ${row} 行 · ${location}办公室租金`));
+    issue.append(element('p', '', draftId
+      ? `已确认付款公司并生成单据 ${findDraft(draftId)?.erpNo || draftId}。`
+      : `还需确认付款公司。可以回复「第 ${row} 行付款公司是${financeCompanies[0]}」。`));
+    group.append(issue);
+  }
+  return group;
+}
+
 function renderIntakeResult(message) {
+  if (message.intakeBatch) return renderBatchResult(message.intakeBatch);
   const edit = message.intakeEditResult;
   if (edit) {
     const card = element('article', 'result application-edit-context');
     const header = element('div', 'result-top', edit.documentType);
     header.append(element('span', 'result-document-no', '单据编号 ' + edit.documentNo));
-    header.append(element('span', 'tag ' + edit.status, applicationStatuses[edit.status]));
     const lines = element('dl');
     for (const [label, value] of edit.fields) lines.append(element('dt', '', label), element('dd', '', value));
     card.append(header, element('h3', '', edit.title), lines);
     appendDraftResultCounts(card, edit.items);
-    card.append(button('打开申请 ↗', 'card-link', () => showPage('draft', edit.draftId)));
+    card.append(button('打开申请', 'card-link', () => showPage('draft', edit.draftId)));
     return card;
   }
   const draft = findDraft(message.draftId);
@@ -321,7 +382,7 @@ function prepareDraftEdit(documentNo, source) {
   return {
     text:'单据编号：' + (draft.erpNo || draft.id) + '。你想修改哪项信息？请直接告诉我新内容，例如「备注改为客户拜访交通费」。',
     intakeEditResult:{
-      draftId:draft.id, title:title(draft), documentNo:draft.erpNo || draft.id, status:applicationStatus(draft),
+      draftId:draft.id, title:title(draft), documentNo:draft.erpNo || draft.id,
       documentType:draft.kind === 'rent' ? '付款申请' : '报销申请', items:draftResultItems(draft),
       fields:[
         ['付款公司', draft.company || '待填写'],
@@ -334,7 +395,7 @@ function prepareDraftEdit(documentNo, source) {
   };
 }
 
-function createMessage(message, replyAction) {
+function createMessage(message) {
   const row = element('article', `message${message.user ? ' user' : ''}`);
   if (!message.user) {
     const icon = element('span', 'message-icon', '✦');
@@ -355,14 +416,13 @@ function createMessage(message, replyAction) {
     for (const id of message.choice.ids) {
       const candidate = findDraft(id);
       if (candidate) {
-        const choice = button(title(candidate), '', () => pickTarget(message.choice, id));
+        const choice = button(`${title(candidate)} · ${candidate.erpNo || candidate.id}`, '', () => pickTarget(message.choice, id));
         choice.disabled = Boolean(conversation.waitingForReply);
         options.append(choice);
       }
     }
     bubble.append(options);
   }
-  if (replyAction) bubble.append(replyAction());
   row.append(bubble);
   return row;
 }
@@ -385,6 +445,7 @@ function render() {
   const wrap = $('composer-wrap');
   if (wrap.parentElement !== slot) slot.append(wrap);
   wrap.classList.toggle('preparation', preparing);
+  $('composer-actions').hidden = preparing || !feature.composerAction;
   const attachmentSlot = $(preparing ? 'preparation-attachments-slot' : 'message-attachments-slot');
   const attachments = $('attachments');
   if (attachments.parentElement !== attachmentSlot) attachmentSlot.append(attachments);
@@ -400,11 +461,8 @@ function render() {
   updateSendButton();
   $('welcome').hidden = hasMessages;
   messages.hidden = !hasMessages;
-  const latestReply = conversation.messages.findLastIndex((message) => !message.user);
-  messages.replaceChildren(...conversation.messages.map((message, index) =>
-    createMessage(message, index === latestReply ? feature.latestReplyAction : undefined)));
-  if (closeToBottom) timeline.scrollTop = timeline.scrollHeight;
-  else timeline.scrollTop = lastScroll;
+  messages.replaceChildren(...conversation.messages.map(createMessage));
+  if (currentPage === 'chat') timeline.scrollTop = closeToBottom ? timeline.scrollHeight : lastScroll;
   $('draft-count').textContent = state.drafts.length;
   const recent = state.conversations.filter((item) => item.messages.length || item === conversation);
   $('history-caption').textContent = `最近会话 · ${recent.length}`;
@@ -425,6 +483,10 @@ function renderConversationFeature() {
   if (view.dataset.feature === conversation.feature) return;
   view.dataset.feature = conversation.feature;
   const feature = conversationFeatures[conversation.feature];
+  const composerActions = $('composer-actions');
+  const composerAction = feature.composerAction?.();
+  if (composerAction) composerActions.replaceChildren(composerAction);
+  else composerActions.replaceChildren();
   $('welcome-title').textContent = feature.title;
   $('welcome-description').textContent = feature.description;
   $('input').placeholder = feature.placeholder;
@@ -531,7 +593,7 @@ function pickTarget(choice, id) {
   choice.closed = true;
   const draft = findDraft(id);
   if (!draft) return;
-  conversation.messages.push(userMessage(`选择${title(draft)}`, []));
+  conversation.messages.push(userMessage(`选择${title(draft)}（单据编号 ${draft.erpNo || draft.id}）`, []));
   applyToDraft(draft, choice.operation);
 }
 
@@ -551,7 +613,8 @@ function applyToDraft(draft, operation) {
     return;
   }
   if (!operation.amount && !operation.month && !operation.fields && !operation.files.length) {
-    addMessage(`要修改${title(draft)}的哪项信息？可以告诉我新的费用月份、金额，或发需要补充的材料。`);
+    conversation.editDraftId = draft.id;
+    addMessage(`要修改${title(draft)}（单据编号 ${draft.erpNo || draft.id}）的哪项信息？可以告诉我新的金额、收款账号或备注。`);
     return;
   }
   if (operation.amount) {
@@ -597,17 +660,23 @@ function applyToDraft(draft, operation) {
   scheduleResult(draft, operation.files.length ? '已补充材料。请在申请页核对本次修改。' : '已按新信息更新申请，请核对。');
 }
 
-function scheduleResult(draft, reply) {
-  draft.status = 'processing';
-  const revision = ++draft.revision;
+function waitForIntakeReply(source, delay, complete) {
   const runGeneration = generation;
-  const source = conversation;
   source.waitingForReply = true;
-  addMessage(`正在整理${title(draft)}（单据编号 ${draft.erpNo || draft.id}）。请等待 AI 回复。`);
   const timer = setTimeout(() => {
     timers.delete(timer);
     if (runGeneration !== generation) return;
     source.waitingForReply = false;
+    complete();
+  }, delay);
+  timers.add(timer);
+}
+
+function scheduleResult(draft, reply) {
+  draft.status = 'processing';
+  const revision = ++draft.revision;
+  const source = conversation;
+  waitForIntakeReply(source, draft.kind === 'rent' ? 4600 : 1700, () => {
     if (draft.revision !== revision || draft.status !== 'processing') {
       render();
       return;
@@ -615,8 +684,64 @@ function scheduleResult(draft, reply) {
     draft.status = missingFields(draft).length ? 'pending' : 'ready';
     addMessage(reply, {draftId:draft.id}, source);
     if (openDraftId === draft.id) renderDraft(draft);
-  }, draft.kind === 'rent' ? 4600 : 1700);
-  timers.add(timer);
+  });
+  addMessage(`正在整理${title(draft)}（单据编号 ${draft.erpNo || draft.id}）。请等待 AI 回复。`);
+}
+
+function makeBatchDraft(item, company, source) {
+  const draft = makeDraft('rent', [batchFile], 12, source, `12月${item.location}办公室租金`);
+  Object.assign(draft, {
+    documentTitle:`12月${item.location}办公室租金付款`,
+    amount:item.amount, company, payee:`${item.location}示例物业服务有限公司`,
+    account:item.missingAccount ? '' : `DEMO-RENT-${item.row}`,
+    bankName:`示例银行${item.location}分行`, expense:'房租', expenseDate:`${new Date().getFullYear()}-12-05`,
+    location:item.location, sourceMaterial:{fileName:batchFile, sheet:batchSheet, row:item.row},
+  });
+  draft.status = missingFields(draft).length ? 'pending' : 'ready';
+  return draft;
+}
+
+function startBatchIntake(source) {
+  if (source.messages.some((message) => message.intakeBatch?.fileName === batchFile)) {
+    addMessage('这份示例汇总表已在本会话处理。可以从上方的结果卡片核对，或前往「我的申请」。');
+    return;
+  }
+  waitForIntakeReply(source, 1700, () => {
+    const timeline = $('timeline');
+    const showResultStart = source === conversation && currentPage === 'chat' &&
+      timeline.scrollHeight - timeline.scrollTop - timeline.clientHeight < 150;
+    const draftIds = batchRows.filter(({companyIndex}) => companyIndex !== undefined)
+      .map((item) => makeBatchDraft(item, financeCompanies[item.companyIndex], source).id);
+    const issue = {...batchRows.find(({companyIndex}) => companyIndex === undefined)};
+    addMessage('', {intakeBatch:{fileName:batchFile, draftIds, issue}}, source);
+    if (showResultStart) $('messages').lastElementChild.scrollIntoView({block:'start'});
+  });
+  addMessage('正在整理汇总表中的付款事项，请等待 AI 回复。');
+}
+
+function confirmBatchCompany(text, files) {
+  if (files.length) return false;
+  const match = /^第\s*(\d+)\s*行(?:的)?付款公司\s*(?:是|为|[:：])\s*(.+?)[。！!]?$/u.exec(text);
+  if (!match) return false;
+  const issue = conversation.messages.findLast((message) => message.intakeBatch?.issue?.row === Number(match[1]))?.intakeBatch.issue;
+  if (!issue) return false;
+  if (issue.draftId) {
+    addMessage(`第 ${issue.row} 行已生成单据。需要修改付款公司时，请指定该单据。`);
+    return true;
+  }
+  const company = match[2].trim();
+  if (!financeCompanies.includes(company)) {
+    addMessage(`请确认第 ${issue.row} 行的付款公司：${financeCompanies.join('、')}。`);
+    return true;
+  }
+  const source = conversation;
+  waitForIntakeReply(source, 700, () => {
+    const draft = makeBatchDraft(issue, company, source);
+    issue.draftId = draft.id;
+    addMessage(`已确认第 ${issue.row} 行的付款公司并生成草稿。`, {draftId:draft.id}, source);
+  });
+  addMessage(`正在生成第 ${issue.row} 行的付款草稿。`);
+  return true;
 }
 
 function interpret(text, files) {
@@ -630,35 +755,49 @@ function interpret(text, files) {
     addMessage(reply, result);
     return;
   }
+  if (confirmBatchCompany(text, files)) return;
+  if (files.length === 1 && files[0] === batchFile && /分别|拆单|拆成/.test(text) && /生成|申请|请付/.test(text)) {
+    delete conversation.editDraftId;
+    startBatchIntake(conversation);
+    return;
+  }
   let intent = readIntention(text);
   const editDraft = findDraft(conversation.editDraftId);
   const isNewRequest = /另(?:外|一|起)|再(?:办|做|开|报)|新(?:建|做)|新的一笔|另一笔/.test(text) ||
     (intent.create && !intent.update && /请付|报销一下|帮我报销|帮我付款|做一笔|生成/.test(text));
   const explicitlyOther = editDraft && intent.rent !== intent.taxi && editDraft.kind !== (intent.rent ? 'rent' : 'taxi');
-  const fieldEdit = /^(?:请(?:把)?|把)?\s*(备注|标题|付款公司|主体公司)\s*(?:改成|改为|更新为|[:：])\s*(.+)$/.exec(text);
+  const fieldEdit = /(备注|标题|付款公司|主体公司|收款账号|银行账号)\s*(?:改成|改为|更新为|[:：])\s*(.+)$/.exec(text);
+  const targetText = fieldEdit ? text.slice(0, fieldEdit.index) : text.split(/改成|改为|更新为/, 1)[0];
+  const documentNumbers = [...targetText.matchAll(/(?<![a-z0-9-])(?:DEMO-(?:FK|BX)-\d+|D\d+)(?![a-z0-9-])/gi)].map(([number]) => number.toUpperCase());
+  const explicitDrafts = state.drafts.filter((draft) => draft.conversation === conversation &&
+    (documentNumbers.length ? documentNumbers.includes(draft.id) || documentNumbers.includes(draft.erpNo) :
+      targetText.includes(title(draft)) || (draft.location && targetText.includes(draft.location))));
+  const hasExplicitTarget = documentNumbers.length > 0 || explicitDrafts.length > 0;
   if (isNewRequest || (explicitlyOther && !fieldEdit)) delete conversation.editDraftId;
-  const selected = conversation.editDraftId ? editDraft : null;
+  const selected = !hasExplicitTarget && conversation.editDraftId && !/那笔|那张|那单/.test(targetText) ? editDraft : null;
   if (intent.question) {
     if (/发票|材料|账单/.test(text)) {
       addMessage('房租付款通常先提供物业账单和租赁合同。发票是否必传，以所选业务场景的材料要求为准。当前申请仍可继续补充。');
     } else if (/含|包括|多少|金额/.test(text)) {
-      const matches = selected ? [selected] : candidatesFor(intent, true);
+      const matches = hasExplicitTarget ? explicitDrafts : selected ? [selected] : candidatesFor(intent, true);
       if (matches.length === 1 && Number.isFinite(matches[0].amount)) addMessage(`${title(matches[0])}当前金额为 ¥${money(matches[0].amount)}。${matches[0].note}`);
       else addMessage('你想核对哪笔申请的金额？可以告诉我业务类型或费用月份。');
     } else addMessage('你可以继续在这里说明要办哪笔付款或报销，也可以从「我的申请」核对当前草稿。');
     return;
   }
 
-  if (selected && (fieldEdit || intent.update || intent.view || intent.stop)) {
-    const fieldKeys = {备注:'purpose', 标题:'documentTitle', 付款公司:'company', 主体公司:'company'};
-    const fields = fieldEdit ? {[fieldKeys[fieldEdit[1]]]:fieldEdit[2].trim()} : null;
-    const action = intent.view ? 'view' : intent.stop ? 'stop' : 'update';
-    if (action === 'stop' || isSubmitted(selected)) delete conversation.editDraftId;
-    applyToDraft(selected, {action, month:fieldEdit ? null : intent.month, amount:fieldEdit ? null : intent.amount, files, fields});
-    return;
-  }
-
   const unresolved = conversation.messages.findLast((message) => message.choice && !message.choice.closed)?.choice;
+  if (unresolved && !files.length && !intent.create && !intent.update && !intent.stop && !intent.view &&
+      explicitDrafts.length === 1 && unresolved.ids.includes(explicitDrafts[0].id)) {
+    const draft = explicitDrafts[0];
+    const reference = text.replace(/^(?:我说的是|我说的|我是说|就改|选)\s*/, '').replace(/[。！!\s]+$/, '');
+    if ([draft.id, draft.erpNo, title(draft), draft.location, `${draft.location}那笔`].filter(Boolean).includes(reference)) {
+      unresolved.closed = true;
+      delete conversation.editDraftId;
+      applyToDraft(draft, unresolved.operation);
+      return;
+    }
+  }
   if (unresolved && !files.length && !intent.create && !intent.update && !intent.stop && !intent.view && intent.rent !== intent.taxi && /^(?:我说的是|我说的|我是说|就改|选)?\s*(?:房租|租金|物业费|打车|车票|交通费)[。！!\s]*$/.test(text)) {
     const matching = unresolved.ids.map(findDraft).filter((draft) => draft && draft.kind === (intent.rent ? 'rent' : 'taxi'));
     if (matching.length === 1) {
@@ -668,12 +807,17 @@ function interpret(text, files) {
     }
   }
 
-  if (intent.view || intent.stop || intent.update) {
+  if (intent.view || intent.stop || intent.update || (fieldEdit && (selected || hasExplicitTarget))) {
+    if (unresolved) unresolved.closed = true;
     const action = intent.view ? 'view' : intent.stop ? 'stop' : 'update';
-    const operation = {action, month:intent.month, amount:intent.amount, files};
-    const matches = candidatesFor(intent, action === 'view');
-    if (matches.length === 1 && (intent.rent !== intent.taxi || intent.view || !files.length)) {
-      applyToDraft(matches[0], operation);
+    const fieldKeys = {备注:'purpose', 标题:'documentTitle', 付款公司:'company', 主体公司:'company', 收款账号:'account', 银行账号:'account'};
+    const fields = fieldEdit ? {[fieldKeys[fieldEdit[1]]]:fieldEdit[2].trim()} : null;
+    const operation = {action, month:fieldEdit ? null : intent.month, amount:fieldEdit ? null : intent.amount, files, fields};
+    const matches = hasExplicitTarget ? explicitDrafts : selected ? [selected] : candidatesFor(intent, action === 'view');
+    if (matches.length === 1 && (hasExplicitTarget || selected || intent.rent !== intent.taxi || intent.view || !files.length)) {
+      const draft = matches[0];
+      if (action === 'stop' || isSubmitted(draft) || (selected !== draft && action === 'update')) delete conversation.editDraftId;
+      applyToDraft(draft, operation);
     } else if (matches.length) {
       addMessage('这次操作针对哪笔申请？', {choice:{ids:matches.map((draft) => draft.id), operation, closed:false}});
     } else addMessage('暂未找到对应的申请。你可以先发材料，并说明要办理付款还是报销。');
@@ -725,7 +869,11 @@ function send(text, files = []) {
 }
 
 function showPage(page, id = null) {
-  if (page === 'draft' && currentPage !== 'draft') draftReturnPage = currentPage;
+  const fromDraft = currentPage === 'draft';
+  if (page === 'draft' && !fromDraft) {
+    draftReturnPage = currentPage;
+    if (currentPage === 'chat') draftReturnScroll = $('timeline').scrollTop;
+  }
   currentPage = page;
   openDraftId = page === 'draft' ? id : null;
   $('chat-view').hidden = page !== 'chat';
@@ -741,6 +889,7 @@ function showPage(page, id = null) {
   if (page === 'chat' && activeIndex >= 0) $('conversation-list').children[activeIndex]?.setAttribute('aria-current', 'true');
   if (page === 'list') renderList();
   if (page === 'draft' && findDraft(id)) renderDraft(findDraft(id));
+  if (page === 'chat' && fromDraft && draftReturnPage === 'chat') $('timeline').scrollTop = draftReturnScroll;
 }
 
 function pageBody(heading, description, returnPage = 'chat') {

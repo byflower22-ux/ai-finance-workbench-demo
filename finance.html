@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AIMind · AI财务工作台</title>
-  <link rel="stylesheet" href="finance.css">
+  <link rel="stylesheet" href="finance.css?v=7466a17f6bc4">
   <script src="finance-lookups.js" defer></script>
   <script src="finance-invoices.js" defer></script>
   <script src="finance-expenses.js" defer></script>
   <script src="finance-details.js" defer></script>
-  <script src="finance.js" defer></script>
+  <script src="finance.js?v=b2d5e0b378b0" defer></script>
 </head>
 <body>
   <main class="shell" id="shell">
@@ -59,6 +59,7 @@
         <div class="messages" id="messages" role="log" aria-live="polite"></div>
       </div>
       <div id="chat-composer-slot"><div class="composer-wrap" id="composer-wrap">
+        <div id="composer-actions" class="composer-actions" hidden></div>
         <form id="chat-form" class="composer">
           <div class="composer-content">
             <div class="preparation-materials" id="preparation-materials" hidden>
